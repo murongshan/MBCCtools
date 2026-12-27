@@ -3,10 +3,8 @@
   "name": "MBCCtools",
   "title": "MBCCtools",
   "icon": "resource/base/image/logo.ico",
-  "version": "v1.5.3.1",
-  "mirrorchyan_rid": "MBCCtools",
-  "mirrorchyan_multiplatform": true,
-  "url": "https://github.com/quietlysnow/MBCCtools",
+  "version": "v1.6.0",
+  "url": "https://github.com/murongshan/MBCCtools",
   "controller": [
     {
       "name": "安卓端",
@@ -79,15 +77,6 @@
       "name": "秘盟捐赠",
       "entry": "密盟",
       "doc": "默认捐赠[b]狄斯币[/b]"
-    },
-    {
-      "name": "秘盟兑换",
-      "entry": "密盟兑换",
-      "option": [
-        "兑换档位",
-        "兑换物资"
-      ],
-      "doc": "自动从[b]主菜单[/b]进入采购办 → 玩法兑换 → 秘盟兑换；已经停在兑换页（停在哪个档位都行）也能直接运行\n\n[b]兑换档位[/b]决定换哪几档（默认三档全换），[b]兑换物资[/b]决定换哪些物资，每种按[b]本月限购[/b]一次买满\n\n两处都不勾则不会兑换任何东西"
     },
     {
       "name": "好友点数",
@@ -819,5 +808,5 @@
       "description": "一期一次 = 读主界面「第 N 期」，本期已经跑过就跳过，下一期自动再跑；想强跑就选「每次都跑」"
     }
   },
-  "github": "https://github.com/quietlysnow/MBCCtools"
+  "github": "https://github.com/murongshan/MBCCtools"
 }

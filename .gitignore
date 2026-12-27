@@ -35,7 +35,8 @@
 /agent/python/
 
 # 本机离线查阅的 MaaFramework 文档副本，不入库；在线版以 https://maafw.com/docs 为准
-/docs/
+/docs/*
+!/docs/开发状态.md
 
 # 工具缓存与本地 AI 助手文件
 /.qoder-credits/

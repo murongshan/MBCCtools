@@ -1,10 +1,16 @@
 # MBCCtools — Agent 规则
 
 本文件是给 AI 编码助手的项目约束。规则来自**当前仓库里实际观察到的写法**，不是 MaaFramework 通用教程。
-协议细节以 [MaaFramework 官网](https://maafw.com/docs) 为准，本地副本 `docs/zh_cn/` 仅供离线查阅（见文末索引），本文只写「本项目怎么写」。
+协议细节以 [MaaFramework 官网](https://maafw.com/docs) 为准，本地副本 `docs/zh_cn/` 仅供离线查阅（见文末索引）；本分支保留项目文档 `docs/开发状态.md`，本文只写「本项目怎么写」。
 
 - §1–§11 是常驻开发约定；§12–§14 是具体维护操作与任务说明 —— §12/§13 由触发语唤起（听到就跑），§14 是秘盟兑换任务的现状与约束。
 - 文中带数字的现状统计最后核对于 **2026-10-24**（§3、§4.2、§4.3、§4.6）；漂了就用 §8 的统计脚本重算，别手改。
+
+## AUTO-MAS 实机回归（用户常驻授权）
+
+- 修复后完成适用的本地检查，直接打包并通过 AUTO-MAS 正式重导入接口更新现有 MBCCtools 脚本，再启动「无期迷途日常」队列实机验证。用户已授权这一流程，无需逐次确认或等待用户手动启动。
+- 导入和启动前核对 AUTO-MAS 当前任务，按本机交接规则避免并行实机操作。备份旧版本和配置，保留原脚本 ID、任务选项及队列设置。
+- 实机失败时检查本轮日志、截图及最终游戏状态，继续修复、重导入和验证，直至队列顺利完成。遇到确实无法自行解除的阻塞才向用户说明。
 
 ## 1. 参考项目
 
@@ -244,10 +250,10 @@ resource/
 
 ## 6. `interface.json` 规则
 
-- 结构（实测字段清单，2026-10-13）：`interface_version/name/title/icon/version/mirrorchyan_rid/mirrorchyan_multiplatform/url/controller/resource/agent/task/option/github`。
+- 结构（实测字段清单，2026-11-17）：`interface_version/name/title/icon/version/url/controller/resource/agent/task/option/github`。本 fork 已移除 `mirrorchyan_rid` / `mirrorchyan_multiplatform`，`url`/`github` 指向 `murongshan/MBCCtools`；不要再把更新来源改回上游。
 - `controller` 只有一个 Adb（`"安卓端"`）；`agent` 段已按 §2.3 落地。不要凭空添加 `custom`/`account`/`preset`；其他顶层扩展先与用户对齐。
-- 15 个 `task`，每项 `{name, entry, option?, doc?}`；`entry` 必须能在（合并后的）pipeline 中找到顶层节点。
-- option 组现有 8 个：`作战区域`/`畸点选择`/`派遣区域`/`材料选择`/`关卡未开放备选`/`识别方式`/`兑换档位`/`兑换物资`。
+- 16 个 `task`（含合并上游后新增的「暗域自动重开」），每项 `{name, entry, option?, doc?}`；`entry` 必须能在（合并后的）pipeline 中找到顶层节点。
+- option 组现有 10 个：`助手体力处理`/`作战区域`/`畸点选择`/`派遣区域`/`材料选择`/`关卡未开放备选`/`识别方式`/`兑换档位`/`兑换物资`/`运行门闩`。
 - 参数化用 `option.<组名>.cases[]`，`case` 通过 `pipeline_override` 覆盖同名节点的 `next` / `expected` / `on_error` 实现分支，例如：
   - `"每日体力用途": { "next": "狄斯币" }`
   - `"派遣区域选择": { "expected": "..." }`、`"职业选择": { "expected": "坚韧" }`
@@ -305,7 +311,7 @@ MFAAvalonia 是 .NET 程序，按原生依赖解析规则加载的是 **`runtime
 3. 引用完整性：新增/改动的 `next` / `on_error` / `target` / `template` 字符串必须指向真实存在的节点名，或 `image/` 下真实存在的相对路径。
 4. `interface.json` 每个 `task.entry`、每个 `pipeline_override` 的 key，都能在（对应服的）合并后 pipeline 中找到节点。
 5. 坐标不得超出 1280×720 基准（`roi`/`target`/`begin`/`end` 的 `x+w`、`y+h`）。
-6. 实机验证由用户完成：需要 Adb 连接的模拟器（1280×720）+ MFAAvalonia（首选；`MaaPiCli.exe` 的 dll 解析见 §7.3 的注意）。无法实机验证时，**明确说"未验证"**，不要声称功能正确。
+6. 官服日常由助手按文首常驻授权通过 AUTO-MAS 实机验证。其他需要实机的流程使用 ADB 连接模拟器，按 1280×720 基准验证。无法实机验证时，明确标注未验证。
 7. 打包链路（`install.py` / `prepare_agent_runtime.py` / `install.yml`）本地复现：`mkdir -p deps/bin deps/share/MaaAgentBinary && python install.py v0.0.0-test`。会顺带去下载便携解释器与依赖（缓存在 `deps/.agent-runtime-cache/`），跑完删掉 `install/`、`deps/`。要验 agent 真能起来，不必开模拟器：用包内解释器拉起 `install/agent/main.py`，再用 MaaFw 的 `AgentClient` 连一次同 identifier 即可（能列出 `CloseButton` 等注册项就算通）。
 8. **统计复核**（§3/§4.2/§4.3/§4.6 的数字漂了就用它重算；算完把新日期同步进文首与相应小节）：
 
@@ -337,7 +343,7 @@ MFAAvalonia 是 .NET 程序，按原生依赖解析规则加载的是 **`runtime
 
 ## 9. MaaFramework 官方文档
 
-协议细节以 [MaaFW 官网](https://maafw.com/docs) 为准。仓库不再跟踪本地文档副本（`docs/` 已进 `.gitignore`，仅本机离线查阅）；需要对照时直接查官网，字段引入版本看 3.1 的「版本变更」表。与运行时有差异时，**以实际生效的框架版本为准**（MFA 加载 `runtimes/win-x64/native/` 那份，发布包实测 v5.14.3，见 §7.3）。
+协议细节以 [MaaFW 官网](https://maafw.com/docs) 为准。仓库不再跟踪本地框架文档副本（`docs/*` 已进 `.gitignore`，项目文档 `docs/开发状态.md` 为例外）；需要对照时直接查官网，字段引入版本看 3.1 的「版本变更」表。与运行时有差异时，**以实际生效的框架版本为准**（MFA 加载 `runtimes/win-x64/native/` 那份，发布包实测 v5.14.3，见 §7.3）。
 
 | 场景 | 查哪份 |
 | ---- | ---- |
