@@ -87,7 +87,7 @@ AgentServer.start_up(sock_id)
 
 - UI 会向子进程注入 `PI_*` 环境变量（`PI_CLIENT_NAME`、`PI_CONTROLLER`、`PI_RESOURCE` 等，全表见 `3.3`）。**多服项目必须读 `PI_RESOURCE`** 来判断当前选中的是官服/B服/国际服，再加载对应资源。
 - 多个 Agent 可写成数组形式。
-- **`child_exec` 在源码与发布包里不一样**（照 M9A 的版式）：源码写裸命令名 `python`，走开发机 PATH；`install.py` 打包时由 `install_agent_runtime()` 改写成包内相对路径 `./agent/python/python.exe`（macOS 是 `./agent/python/bin/python3`），`check_agent()` 兜底 —— 声明了 agent 却缺脚本或解释器，打包直接失败。解释器与依赖由 `prepare_agent_runtime.py` 现备（Windows 用官方 embed zip，macOS 用 python-build-standalone；依赖钉在根目录 `requirements.txt`）。
+- **`child_exec` 在源码与发布包里不一样**（照 M9A 的版式）：源码写裸命令名 `python`，走开发机 PATH；`install.py` 打包时由 `install_agent_runtime()` 改写成包内相对路径 `./agent/python/python.exe`（macOS 是 `./agent/python/bin/python3`），`check_agent()` 兜底 —— 声明了 agent 却缺脚本或解释器，打包直接失败。解释器与依赖由 `prepare_agent_runtime.py` 现备（Windows 用官方 embed zip，macOS 用 python-build-standalone；依赖写在根目录 `requirements.txt`）。**其中 `MaaFw` 的版本发版时以 GUI 包里 `runtimes/<rid>/native/MaaFramework.dll` 为准**：`install.py` 用 `detect_maafw_version()` 读出实际版本，生成临时 requirements 覆盖那一行，装完再校验 `maafw-<ver>.dist-info`（读不到才退回 `requirements.txt` 的固定值）。贪图省事写 `MaaFw>=x` 会装到最新大版本（如 6.0.0 = protocol 9），与 GUI 跨代直接拒连。
 - 该步骤只按平台解析 wheel、**不执行目标解释器**，所以宿主平台必须等于目标平台：`install.yml` 每条腿都在自己的 runner 上构建（`win-x64`/`win-arm64`/`macos-x64`/`macos-arm64`），跨平台构建会直接报错（M9A 同款约束）。
 
 ### 2.4 当前落地状态（2026-10-13 核对）
@@ -112,7 +112,7 @@ AgentServer.start_up(sock_id)
 验证状态与约束：
 
 - 连通性已实测：2026-09-19 首次握手成功；2026-10-10 的实机日志里能看到 `通用关闭弹窗` 真的调到了 `CloseButton`（那几次是未命中，属正常返回）。**「命中后点掉弹窗」没有专门的回归记录，别当成已验证。**
-- **AgentServer 的 Python 绑定版本必须与 AgentClient 的协议代一致**：当前钉 `pip install MaaFw==5.12.3`（与 MFA 加载的 v5.12.3 逐版本一致）。换 MaaFramework / MFAAvalonia 版本时，要同步重选 `MaaFw` 版本，否则 Custom 节点直接连不上。实测日志与「两份 dll」的坑见 §7.3。
+- **AgentServer 的 Python 绑定版本必须与 AgentClient 的协议代一致**：当前钉 `pip install MaaFw==5.14.3`（与发布包 GUI 加载的 MaaFramework 5.14.3 逐版本一致，protocol 8；2026-12-13 由 5.12.3 升级，起因见 §7.3）。换 MaaFramework / MFAAvalonia 版本时，要同步重选 `MaaFw` 版本，否则 Custom 节点直接连不上。实测日志与「两份 dll」的坑见 §7.3。
 - 自定义代码放 `agent/`，**不要**放进 `resource/`（会被当资源包扫描）。
 - **发布包自 2026-10-11 起自带解释器**（版式见 §2.3）。加这道守卫的原因：v1.5.0 的发布包其实缺 `agent/`（`install_agent()` 于 `73011cf` 被删、agent 于 `21dfec6` 加回时没恢复），`child_exec` 又指望用户机器上有装好 MaaFw 的 python。开发根 `G:\MBCCtools工作区` 永远正常（`agent/` 就在 `interface.json` 旁边），只有发布安装才暴露 —— 别再用开发根的表现推断发布包。
 
@@ -252,8 +252,8 @@ resource/
 
 - 结构（实测字段清单，2026-11-17）：`interface_version/name/title/icon/version/url/controller/resource/agent/task/option/github`。本 fork 已移除 `mirrorchyan_rid` / `mirrorchyan_multiplatform`，`url`/`github` 指向 `murongshan/MBCCtools`；不要再把更新来源改回上游。
 - `controller` 只有一个 Adb（`"安卓端"`）；`agent` 段已按 §2.3 落地。不要凭空添加 `custom`/`account`/`preset`；其他顶层扩展先与用户对齐。
-- 15 个 `task`，每项 `{name, entry, option?, doc?}`；`entry` 必须能在（合并后的）pipeline 中找到顶层节点。
-- option 组现有 8 个：`作战区域`/`畸点选择`/`派遣区域`/`材料选择`/`关卡未开放备选`/`识别方式`/`兑换档位`/`兑换物资`。
+- 16 个 `task`（含合并上游后新增的「暗域自动重开」），每项 `{name, entry, option?, doc?}`；`entry` 必须能在（合并后的）pipeline 中找到顶层节点。
+- option 组现有 10 个：`助手体力处理`/`作战区域`/`畸点选择`/`派遣区域`/`材料选择`/`关卡未开放备选`/`识别方式`/`兑换档位`/`兑换物资`/`运行门闩`。
 - 参数化用 `option.<组名>.cases[]`，`case` 通过 `pipeline_override` 覆盖同名节点的 `next` / `expected` / `on_error` 实现分支，例如：
   - `"每日体力用途": { "next": "狄斯币" }`
   - `"派遣区域选择": { "expected": "..." }`、`"职业选择": { "expected": "坚韧" }`
@@ -292,11 +292,12 @@ resource/
 
 ### 7.3 运行时权威版本是 `runtimes/` 那份 MaaFramework.dll
 
-MFAAvalonia 是 .NET 程序，按原生依赖解析规则加载的是 **`runtimes/win-x64/native/MaaFramework.dll`**（实测 v5.12.3）。曾经根目录还有一份同名副本（给 `MaaPiCli.exe` 用，一度是 v5.13.0、与 runtimes 不一致），**现已移除**——仓库里只有 runtimes 这一份；`.scratch/maafw5123/` 只是本地离线自测解包（gitignored，见 §14.4）。
+MFAAvalonia 是 .NET 程序，按原生依赖解析规则加载的是 **`runtimes/win-x64/native/MaaFramework.dll`**（发布包实测 v5.14.3）。曾经根目录还有一份同名副本（给 `MaaPiCli.exe` 用，一度是 v5.13.0、与 runtimes 不一致），**现已移除**——仓库里只有 runtimes 这一份；`.scratch/maafw5123/` 只是本地离线自测解包（gitignored，见 §14.4）。
 
 - 想知道"本项目运行时到底是哪个版本"，读 `runtimes/win-x64/native/MaaFramework.dll` 的版本串，或直接看 `debug/maafw.log` 里 `AgentClient::connect` 打出的 client 版本，**不要**依赖其他位置的 dll。
-- 这条直接决定 Custom 能不能用：AgentServer（Python 绑定）与 AgentClient（MFA 加载的那份）协议必须同代，5.12.x=protocol 7、5.13.x=protocol 8，跨代直接拒连（日志 `Protocol version mismatch` + `Please update AgentClient`，随后 MFA 还会抛一个自己侧的 `NullReferenceException`，那句 `Agent 'python' failed to start` 是它的连锁反应，不是真的启动命令失败）。
+- 这条直接决定 Custom 能不能用：AgentServer（Python 绑定）与 AgentClient（MFA 加载的那份）协议必须同代，5.12.x=protocol 7、5.13.x/5.14.x=protocol 8，跨代直接拒连（日志 `Protocol version mismatch` + `Please update AgentClient`，随后 MFA 还会抛一个自己侧的 `NullReferenceException`，那句 `Agent 'python' failed to start` 是它的连锁反应，不是真的启动命令失败）。
 - 用 `MaaPiCli.exe` 调试前先确认它加载得到 dll（它的解析路径与 MFA 不同，历史上出现过两套版本不一致）—— 出问题先确认是谁在跑。
+- **发版时的版本对齐是自动的**（2026-12-13 起，起因见 1.5.3 事故）：`install.py` 先 `detect_maafw_version(install/)` 读 GUI 二进制里的版本串，再按它装 `MaaFw==<ver>`，装完校验 dist-info，对不上直接让构建失败。`requirements.txt` 里的 `MaaFw==` 只服务本地开发与「读不到 GUI 版本」的兜底。因此 GUI 升级框架不需要再手动改 `requirements.txt`；但 PyPI 上若还没有对应版本的绑定，构建会失败并提示等绑定发版。
 
 ## 8. 修改后自检
 
@@ -342,7 +343,7 @@ MFAAvalonia 是 .NET 程序，按原生依赖解析规则加载的是 **`runtime
 
 ## 9. MaaFramework 官方文档
 
-协议细节以 [MaaFW 官网](https://maafw.com/docs) 为准。仓库不再跟踪本地框架文档副本（`docs/*` 已进 `.gitignore`，项目文档 `docs/开发状态.md` 为例外）；需要对照时直接查官网，字段引入版本看 3.1 的「版本变更」表。与运行时有差异时，**以实际生效的框架版本为准**（MFA 加载 `runtimes/win-x64/native/` 那份，实测 v5.12.3，见 §7.3）。
+协议细节以 [MaaFW 官网](https://maafw.com/docs) 为准。仓库不再跟踪本地框架文档副本（`docs/*` 已进 `.gitignore`，项目文档 `docs/开发状态.md` 为例外）；需要对照时直接查官网，字段引入版本看 3.1 的「版本变更」表。与运行时有差异时，**以实际生效的框架版本为准**（MFA 加载 `runtimes/win-x64/native/` 那份，发布包实测 v5.14.3，见 §7.3）。
 
 | 场景 | 查哪份 |
 | ---- | ---- |

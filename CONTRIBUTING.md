@@ -93,7 +93,7 @@ python tools/recognition_probe.py 截图.png 黄点.png --roi 140,150,40,40 --th
 3. 运行 `MFAAvalonia.exe`，跑会用到 Custom 节点的任务（例如「抽卡记录」）；
 4. 改完 `agent/` 后重启 GUI 再跑。
 
-版本对齐：`requirements.txt` 里的 `MaaFw` 必须与 GUI 实际加载的 `runtimes/<platform>/native/MaaFramework.dll` 属于同一协议代（当前钉 5.12.3），否则 Custom 节点会直接拒连。
+版本对齐：`requirements.txt` 里的 `MaaFw` 必须与 GUI 实际加载的 `runtimes/<platform>/native/MaaFramework.dll` 属于同一协议代（当前钉 5.14.3，打包时按 GUI 二进制自动对齐），否则 Custom 节点会直接拒连。
 
 `agent/` 里也不要引入 `cv2` 一类重依赖 —— 发布包只装 `requirements.txt` 里的包。
 
@@ -120,7 +120,7 @@ deps/
 └─ share/MaaAgentBinary/
 ```
 
-缺了会报 `Please download the MaaFramework to "deps" first.`。平台对应的压缩包应与已验证的 GUI 原生库保持一致（当前为 MaaFramework 5.12.3），不要直接改用最新版本：
+缺了会报 `Please download the MaaFramework to "deps" first.`。平台对应的压缩包应与已验证的 GUI 原生库保持一致（当前为 MaaFramework 5.14.3），不要直接改用最新版本：
 
 | 平台 | 压缩包 |
 | --- | --- |
