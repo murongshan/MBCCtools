@@ -311,7 +311,8 @@
         },
         "focus": {
             "Node.Recognition.Succeeded": "切换到危机管理"
-        }
+        },
+        "max_hit": 3
     },
     "危机管理2": {
         "recognition": {
@@ -331,7 +332,8 @@
         },
         "focus": {
             "Node.Recognition.Succeeded": "尝试通过途径2切换到危机管理"
-        }
+        },
+        "max_hit": 3
     },
     "整备中心": {
         "recognition": {
@@ -739,7 +741,7 @@
     "关闭储备体力弹窗": {
         "recognition": {
             "type": "OCR",
-            "param": {"expected": "^使用储备体力$", "roi": [150,100,220,65]}
+            "param": {"expected": "^使用储备体力$", "roi": [140,110,320,90]}
         },
         "action": {"type": "Click", "param": {"target": [22,20,1,1]}},
         "focus": {"Node.Action.Succeeded": "关闭储备体力弹窗"},
